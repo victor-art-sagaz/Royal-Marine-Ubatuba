@@ -84,9 +84,9 @@ function zoomAt(view: View, factor: number, cx: number, cy: number, w: number, h
 
 /* ------------------------------------- Horários ------------------------------------- */
 
-function hourLabel(time: string) {
+function hourLabel(time: string, locale: string) {
   const d = new Date(`${time}:00-03:00`)
-  const day = d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+  const day = d.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
   return `${day.replace('.', '').replace(/^\w/, (c) => c.toUpperCase())} · ${time.slice(11, 16)}`
 }
 
@@ -96,14 +96,64 @@ function currentHourIndex(times: string[]) {
   return i < 0 ? 0 : i
 }
 
-const clock = (ms: number) =>
-  new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+const clock = (ms: number, locale: string) =>
+  new Date(ms).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+
+/* ------------------------------------- Textos ------------------------------------- */
+
+export interface WindTexts {
+  loading: string
+  error: string
+  knots: string
+  from: string
+  gusts: string
+  now: string
+  play: string
+  pause: string
+  zoomIn: string
+  zoomOut: string
+  zoomReset: string
+  slider: string
+  atMarina: string
+  legend: string
+  /** "{time}" é trocado pelo horário */
+  updated: string
+  disclaimer: string
+}
+
+export const WIND_TEXTS_PT: WindTexts = {
+  loading: 'Carregando o mapa de ventos…',
+  error: 'Mapa de ventos indisponível no momento.',
+  knots: 'nós',
+  from: 'De',
+  gusts: 'rajadas',
+  now: 'Agora',
+  play: 'Ver o vento mudando nas próximas horas',
+  pause: 'Pausar a linha do tempo',
+  zoomIn: 'Aproximar',
+  zoomOut: 'Afastar',
+  zoomReset: 'Ver o mapa inteiro',
+  slider: 'Horário da previsão do vento',
+  atMarina: 'No Saco da Ribeira:',
+  legend: 'Vento (km/h):',
+  updated: 'Atualizado às {time} · atualiza sozinho a cada 30 min',
+  disclaimer:
+    'Previsão calculada por modelos meteorológicos (Open-Meteo), não é o vento medido na hora. Perto de morros e da costa, o vento real pode variar. Antes de sair, confira sempre os avisos da Marinha e da Capitania dos Portos.',
+}
 
 /* ------------------------------------- Componente ------------------------------------- */
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; grid: WindGrid }
 
-export default function WindMap() {
+interface WindMapViewProps {
+  texts?: WindTexts
+  /** Nome da direção do vento (ex.: 'NE'), no idioma da tela */
+  dir?: (degrees: number) => string
+  locale?: string
+}
+
+/** O mapa em si (usado no site e no app) */
+export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, locale = 'pt-BR' }: WindMapViewProps) {
   const reduceMotion = useReducedMotion()
   const [state, setState] = useState<State>({ status: 'loading' })
   const [hour, setHour] = useState(0)
@@ -387,20 +437,7 @@ export default function WindMap() {
   const marinaPos = screen(WEATHER_PLACE.lat, WEATHER_PLACE.lon)
 
   return (
-    <section className="bg-navy-dark py-16 text-white" aria-labelledby="mapa-ventos-titulo">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <Reveal className="mb-8 text-center">
-          <Wind className="mx-auto mb-3 text-teal" size={30} aria-hidden="true" />
-          <h2 id="mapa-ventos-titulo" className="font-display text-3xl font-light tracking-wide text-white sm:text-4xl">
-            Mapa de ventos
-          </h2>
-          <div className="mx-auto my-5 h-0.5 w-10 bg-teal" />
-          <p className="mx-auto max-w-2xl text-sm font-light leading-relaxed text-white/80">
-            Veja para onde e com que força o vento sopra no mar de Ubatuba, de Tabatinga à Ilha das Couves, agora e nos
-            próximos dias. Toque no mapa para ver o vento em qualquer ponto e use dois dedos (ou os botões) para dar zoom.
-          </p>
-        </Reveal>
-
+      <>
         <div
           ref={boxRef}
           onPointerDown={onPointerDown}
@@ -462,10 +499,10 @@ export default function WindMap() {
             <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[115%]" style={{ left: probePos.left, top: probePos.top }}>
               <div className="whitespace-nowrap rounded-2xl border border-white/15 bg-navy-dark/90 px-3 py-2 text-xs shadow-xl backdrop-blur">
                 <p className="font-medium text-white">
-                  {Math.round(probeWind.speed)} km/h · {Math.round(toKnots(probeWind.speed))} nós
+                  {Math.round(probeWind.speed)} km/h · {Math.round(toKnots(probeWind.speed))} {texts.knots}
                 </p>
                 <p className="text-white/70">
-                  De {directionLabel(probeWind.from)} · rajadas {Math.round(probeWind.gust)} km/h
+                  {texts.from} {dir(probeWind.from)} · {texts.gusts} {Math.round(probeWind.gust)} km/h
                 </p>
               </div>
             </div>
@@ -474,9 +511,9 @@ export default function WindMap() {
           {/* Botões de zoom */}
           <div className="absolute right-2 top-2 z-20 flex flex-col gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
             {[
-              { label: 'Aproximar', icon: Plus, action: () => zoomButton(1.6), disabled: view.s >= MAX_SCALE },
-              { label: 'Afastar', icon: Minus, action: () => zoomButton(1 / 1.6), disabled: view.s <= 1 },
-              { label: 'Ver o mapa inteiro', icon: Maximize2, action: () => setView({ s: 1, ox: 0, oy: 0 }), disabled: view.s <= 1 },
+              { label: texts.zoomIn, icon: Plus, action: () => zoomButton(1.6), disabled: view.s >= MAX_SCALE },
+              { label: texts.zoomOut, icon: Minus, action: () => zoomButton(1 / 1.6), disabled: view.s <= 1 },
+              { label: texts.zoomReset, icon: Maximize2, action: () => setView({ s: 1, ox: 0, oy: 0 }), disabled: view.s <= 1 },
             ].map((b) => {
               const Icon = b.icon
               return (
@@ -497,7 +534,7 @@ export default function WindMap() {
 
           {state.status !== 'ready' ? (
             <div className="absolute inset-0 flex items-center justify-center bg-navy-dark/60 text-sm text-white/80">
-              {state.status === 'loading' ? 'Carregando o mapa de ventos…' : 'Mapa de ventos indisponível no momento.'}
+              {state.status === 'loading' ? texts.loading : texts.error}
             </div>
           ) : null}
 
@@ -518,20 +555,20 @@ export default function WindMap() {
               <button
                 type="button"
                 onClick={() => setPlaying((p) => !p)}
-                aria-label={playing ? 'Pausar a linha do tempo' : 'Ver o vento mudando nas próximas horas'}
+                aria-label={playing ? texts.pause : texts.play}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal text-navy-dark transition hover:bg-white"
               >
                 {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
               </button>
               <div className="flex-1">
                 <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-medium text-white">{hourLabel(grid.times[hour])}</span>
+                  <span className="font-medium text-white">{hourLabel(grid.times[hour], locale)}</span>
                   {hour !== firstHour ? (
                     <button type="button" onClick={() => setHour(firstHour)} className="text-teal underline underline-offset-4 hover:text-white">
-                      Agora
+                      {texts.now}
                     </button>
                   ) : (
-                    <span className="text-teal">Agora</span>
+                    <span className="text-teal">{texts.now}</span>
                   )}
                 </div>
                 <input
@@ -543,7 +580,7 @@ export default function WindMap() {
                     setPlaying(false)
                     setHour(Number(e.target.value))
                   }}
-                  aria-label="Horário da previsão do vento"
+                  aria-label={texts.slider}
                   className="w-full accent-teal"
                 />
               </div>
@@ -551,15 +588,15 @@ export default function WindMap() {
 
             {marina ? (
               <p className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white/90">
-                <span className="text-gold">No Saco da Ribeira:</span> {Math.round(marina.speed)} km/h ({Math.round(toKnots(marina.speed))} nós) de{' '}
-                {directionLabel(marina.from)}, rajadas {Math.round(marina.gust)} km/h
+                <span className="text-gold">{texts.atMarina}</span> {Math.round(marina.speed)} km/h ({Math.round(toKnots(marina.speed))} {texts.knots}) ·{' '}
+                {dir(marina.from)} · {texts.gusts} {Math.round(marina.gust)} km/h
               </p>
             ) : null}
           </div>
         ) : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-white/75">
-          <span>Vento (km/h):</span>
+          <span>{texts.legend}</span>
           {WIND_LEGEND.map((item) => (
             <span key={item.label} className="flex items-center gap-1.5">
               <span className="h-2.5 w-5 rounded-full" style={{ background: windColor(item.speed) }} aria-hidden="true" />
@@ -569,15 +606,33 @@ export default function WindMap() {
           {grid ? (
             <span className="ml-auto flex items-center gap-1.5 text-white/60">
               <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
-              Atualizado às {clock(grid.fetchedAt)} · atualiza sozinho a cada 30 min
+              {texts.updated.replace('{time}', clock(grid.fetchedAt, locale))}
             </span>
           ) : null}
         </div>
 
-        <p className="mt-4 text-xs font-light leading-relaxed text-white/60">
-          Previsão calculada por modelos meteorológicos (Open-Meteo), não é o vento medido na hora. Perto de morros e da
-          costa, o vento real pode variar. Antes de sair, confira sempre os avisos da Marinha e da Capitania dos Portos.
-        </p>
+        <p className="mt-4 text-xs font-light leading-relaxed text-white/60">{texts.disclaimer}</p>
+      </>
+  )
+}
+
+/** Seção do site (página Previsão do Tempo) */
+export default function WindMap() {
+  return (
+    <section className="bg-navy-dark py-16 text-white" aria-labelledby="mapa-ventos-titulo">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <Reveal className="mb-8 text-center">
+          <Wind className="mx-auto mb-3 text-teal" size={30} aria-hidden="true" />
+          <h2 id="mapa-ventos-titulo" className="font-display text-3xl font-light tracking-wide text-white sm:text-4xl">
+            Mapa de ventos
+          </h2>
+          <div className="mx-auto my-5 h-0.5 w-10 bg-teal" />
+          <p className="mx-auto max-w-2xl text-sm font-light leading-relaxed text-white/80">
+            Veja para onde e com que força o vento sopra no mar de Ubatuba, de Tabatinga à Ilha das Couves, agora e nos
+            próximos dias. Toque no mapa para ver o vento em qualquer ponto e use dois dedos (ou os botões) para dar zoom.
+          </p>
+        </Reveal>
+        <WindMapView />
       </div>
     </section>
   )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUp, Bell, CloudRain, Droplets, RefreshCw, Sunrise, Sunset, Waves, Wind } from 'lucide-react'
 import AppAlertSheet from './AppAlertSheet'
+import AppWind from './AppWind'
 import { PlaceSheet, PlaceTitle, UvCard, WeatherDetails } from './AppExtras'
 import { useApp, weatherKey } from './i18n'
 import type { AlertTarget } from '../components/AlertDialog'
@@ -218,6 +219,9 @@ export default function AppWeather() {
           </ul>
         </div>
       </section>
+
+      {/* Mapa de ventos */}
+      <AppWind />
 
       {/* 7 dias */}
       <section aria-label={t('next7')} className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-2">
