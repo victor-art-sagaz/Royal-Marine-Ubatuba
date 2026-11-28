@@ -32,12 +32,12 @@ async function openMeteo(request, env, ctx, tipo) {
   const destino = DESTINOS[tipo]
   if (!destino) return json({ error: 'Endereço inválido' }, 404)
 
-  // Aceita um ponto ou vários (mapa de ventos), todos dentro de Ubatuba
+  // Aceita um ponto ou vários (mapa de ventos, até 80), todos dentro de Ubatuba e arredores
   const lats = (url.searchParams.get('latitude') ?? '').split(',').map(Number)
   const lons = (url.searchParams.get('longitude') ?? '').split(',').map(Number)
   const pontosOk =
     lats.length > 0 &&
-    lats.length <= 60 &&
+    lats.length <= 80 &&
     lats.length === lons.length &&
     lats.every((lat, i) => Number.isFinite(lat) && Number.isFinite(lons[i]) && dentroDeUbatuba(lat, lons[i]))
   if (!pontosOk) {

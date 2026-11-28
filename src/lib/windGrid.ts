@@ -5,13 +5,16 @@ import { openMeteoFetch } from './openMeteo'
  * Um único pedido ao Open-Meteo traz todos os pontos (hora a hora, 3 dias).
  */
 
-/** Área do mapa: do Mar Virado / Ilha Anchieta até a Ilha das Couves */
-export const WIND_BOUNDS = { north: -23.3, south: -23.62, west: -45.26, east: -44.84 }
+/** Área do mapa: de Tabatinga (divisa com Caraguatatuba) até a Ilha das Couves */
+export const WIND_BOUNDS = { north: -23.3, south: -23.64, west: -45.36, east: -44.84 }
 
-export const GRID_COLS = 7
-export const GRID_ROWS = 6
+/** Grade de 9 × 7 = 63 pontos (um a cada ~6 km) */
+export const GRID_COLS = 9
+export const GRID_ROWS = 7
 
 export interface WindGrid {
+  /** Quando os dados foram buscados (para mostrar "Atualizado às…") */
+  fetchedAt: number
   /** Horários locais (AAAA-MM-DDTHH:MM) */
   times: string[]
   /** Latitudes das linhas (de norte para sul) e longitudes das colunas (de oeste para leste) */
@@ -88,7 +91,7 @@ export async function fetchWindGrid(signal?: AbortSignal): Promise<WindGrid> {
     gust.push(gh)
   }
 
-  return { times, lats, lons, u, v, gust }
+  return { fetchedAt: Date.now(), times, lats, lons, u, v, gust }
 }
 
 /** Vento num ponto qualquer do mapa (interpolação entre os 4 pontos da grade mais próximos) */

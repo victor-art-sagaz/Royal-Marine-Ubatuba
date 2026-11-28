@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Gift, Handshake, Link2, MessageCircle, Send, UserPlus } from 'lucide-react'
+import { Check, Link2, MessageCircle, Send, UserPlus } from 'lucide-react'
 import GlassButton from '../components/GlassButton'
 import PageHero from '../components/PageHero'
 import Reveal from '../components/Reveal'
@@ -18,19 +18,9 @@ const steps = [
     title: 'Envie para um amigo',
     text: 'Mande o link pelo WhatsApp para quem tem embarcação e procura um lugar seguro em Ubatuba.',
   },
-  {
-    icon: Handshake,
-    title: 'Seu amigo fecha com a gente',
-    text: 'Ele preenche o formulário pelo link, já com a sua indicação marcada, e a nossa equipe entra em contato.',
-  },
-  {
-    icon: Gift,
-    title: 'Você ganha um benefício',
-    text: 'Quando o seu indicado fechar, você ganha um benefício na sua mensalidade. Consulte as condições com a nossa equipe.',
-  },
 ]
 
-/** Página /indique: programa "Indique um amigo". */
+/** Página /indique: "Indique um amigo" (sem benefício por enquanto: só criar o link e enviar). */
 export default function Referral() {
   const [name, setName] = useState('')
   const [copied, setCopied] = useState(false)
@@ -64,15 +54,15 @@ export default function Referral() {
 
   return (
     <>
-      <PageHero title="INDIQUE UM AMIGO" subtitle="Indicou, fechou, ganhou" image={images.ubatubaEnseada} />
+      <PageHero title="INDIQUE UM AMIGO" subtitle="Royal Marine" image={images.ubatubaEnseada} />
 
       <section className="mx-auto max-w-6xl px-6 py-16">
         <Reveal className="mb-12 text-center">
-          <p className="font-serif text-sm italic text-teal-dark">Programa de indicação Royal Marine</p>
+          <p className="font-serif text-sm italic text-teal-dark">Indique a Royal Marine</p>
           <h2 className="mt-2 font-display text-3xl font-light sm:text-4xl">Como funciona</h2>
           <div className="mx-auto mt-5 h-0.5 w-10 bg-teal" />
         </Reveal>
-        <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2">
           {steps.map((step, i) => {
             const Icon = step.icon
             return (
@@ -140,9 +130,9 @@ export default function Referral() {
             )}
           </div>
           <p className="mt-6 text-center text-xs font-light text-white/75">
-            Dúvidas sobre o benefício?{' '}
+            Alguma dúvida?{' '}
             <a
-              href={whatsappUrl(contact.quotePhone.whatsappNumber, 'Olá! Quero saber mais sobre o programa Indique um amigo.')}
+              href={whatsappUrl(contact.quotePhone.whatsappNumber, 'Olá! Tenho uma dúvida sobre como indicar a Royal Marine para um amigo.')}
               target="_blank"
               rel="noreferrer"
               className="underline underline-offset-4 hover:text-white"

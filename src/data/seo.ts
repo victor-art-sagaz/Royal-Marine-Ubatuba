@@ -75,7 +75,7 @@ export const pageSeo: Record<string, PageSeo> = {
   '/indique': {
     title: 'Indique um Amigo | Royal Marine - Garagem Náutica em Ubatuba',
     description:
-      'Indique a Royal Marine para quem tem embarcação e ganhe um benefício na sua mensalidade. Crie o seu link e envie pelo WhatsApp.',
+      'Indique a Royal Marine - Garagem Náutica para quem tem embarcação em Ubatuba. Crie o seu link e envie pelo WhatsApp.',
   },
   '/avaliar': {
     title: 'Avalie a Royal Marine | Garagem Náutica em Ubatuba',

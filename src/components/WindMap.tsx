@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { Anchor, Pause, Play, Wind } from 'lucide-react'
+import { Anchor, Maximize2, Minus, Pause, Play, Plus, RefreshCw, Wind } from 'lucide-react'
 import Reveal from './Reveal'
 import { directionLabel, WEATHER_PLACE } from '../lib/weather'
 import { fetchWindGrid, toKnots, WIND_BOUNDS, WIND_LEGEND, windAt, windColor } from '../lib/windGrid'
@@ -43,18 +43,44 @@ const TILES = (() => {
 const TILE_W = (TILE / MAP_W) * 100
 const TILE_H = (TILE / MAP_H) * 100
 
-/** Posição (em %) de um ponto no mapa */
-const pos = (lat: number, lon: number) => ({
-  left: `${((lonToX(lon) - MIN_X) / MAP_W) * 100}%`,
-  top: `${((latToY(lat) - MIN_Y) / MAP_H) * 100}%`,
-})
+/** Fração (0 a 1) da posição de um ponto no mapa inteiro */
+const frac = (lat: number, lon: number) => ({ fx: (lonToX(lon) - MIN_X) / MAP_W, fy: (latToY(lat) - MIN_Y) / MAP_H })
+const fracToLatLon = (fx: number, fy: number) => ({ lat: yToLat(MIN_Y + fy * MAP_H), lon: xToLon(MIN_X + fx * MAP_W) })
 
 const PLACES = [
-  { name: 'Centro', lat: -23.4336, lon: -45.0838 },
-  { name: 'Ilha Anchieta', lat: -23.5445, lon: -45.0635 },
+  { name: 'Tabatinga', lat: -23.5838, lon: -45.2905 },
+  { name: 'Maranduba', lat: -23.5408, lon: -45.2247 },
   { name: 'Ilha do Mar Virado', lat: -23.5665, lon: -45.1585 },
+  { name: 'Ilha Anchieta', lat: -23.5445, lon: -45.0635 },
+  { name: 'Centro', lat: -23.4336, lon: -45.0838 },
   { name: 'Ilha das Couves', lat: -23.4225, lon: -44.8545 },
 ]
+
+/* ------------------------------------- Zoom ------------------------------------- */
+
+const MAX_SCALE = 5
+const REFRESH_MS = 30 * 60 * 1000
+
+interface View {
+  s: number
+  ox: number
+  oy: number
+}
+
+function clampView(view: View, w: number, h: number): View {
+  const s = Math.min(MAX_SCALE, Math.max(1, view.s))
+  return {
+    s,
+    ox: Math.min(0, Math.max(w - w * s, view.ox)),
+    oy: Math.min(0, Math.max(h - h * s, view.oy)),
+  }
+}
+
+function zoomAt(view: View, factor: number, cx: number, cy: number, w: number, h: number): View {
+  const s = Math.min(MAX_SCALE, Math.max(1, view.s * factor))
+  const k = s / view.s
+  return clampView({ s, ox: cx - (cx - view.ox) * k, oy: cy - (cy - view.oy) * k }, w, h)
+}
 
 /* ------------------------------------- Horários ------------------------------------- */
 
@@ -70,44 +96,76 @@ function currentHourIndex(times: string[]) {
   return i < 0 ? 0 : i
 }
 
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+
 /* ------------------------------------- Componente ------------------------------------- */
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; grid: WindGrid }
-
-interface Probe {
-  left: string
-  top: string
-  speed: number
-  gust: number
-  from: number
-}
 
 export default function WindMap() {
   const reduceMotion = useReducedMotion()
   const [state, setState] = useState<State>({ status: 'loading' })
   const [hour, setHour] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [probe, setProbe] = useState<Probe | null>(null)
+  const [probe, setProbe] = useState<{ lat: number; lon: number } | null>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [view, setView] = useState<View>({ s: 1, ox: 0, oy: 0 })
+  const [refreshing, setRefreshing] = useState(false)
+
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const viewRef = useRef(view)
+  viewRef.current = view
+  const sizeRef = useRef(size)
+  sizeRef.current = size
+  const hourTimeRef = useRef<string | null>(null)
+
+  const grid = state.status === 'ready' ? state.grid : null
+  if (grid) hourTimeRef.current = grid.times[hour] ?? null
+
+  /* ---------- Dados: busca e atualização automática (a cada 30 min) ---------- */
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setRefreshing(true)
+    try {
+      const fresh = await fetchWindGrid(signal)
+      setState({ status: 'ready', grid: fresh })
+      // Mantém o mesmo horário escolhido, se ele ainda existir na previsão nova
+      const keep = hourTimeRef.current ? fresh.times.indexOf(hourTimeRef.current) : -1
+      const first = currentHourIndex(fresh.times)
+      setHour(keep >= first ? keep : first)
+    } catch {
+      if (!signal?.aborted) setState((old) => (old.status === 'ready' ? old : { status: 'error' }))
+    } finally {
+      if (!signal?.aborted) setRefreshing(false)
+    }
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchWindGrid(controller.signal)
-      .then((grid) => {
-        setState({ status: 'ready', grid })
-        setHour(currentHourIndex(grid.times))
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ status: 'error' })
-      })
-    return () => controller.abort()
-  }, [])
+    load(controller.signal)
+    const id = window.setInterval(() => load(), REFRESH_MS)
+    return () => {
+      controller.abort()
+      window.clearInterval(id)
+    }
+  }, [load])
 
-  const grid = state.status === 'ready' ? state.grid : null
+  // Voltou para a aba depois de um tempo? Atualiza na hora.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      const fetchedAt = state.status === 'ready' ? state.grid.fetchedAt : 0
+      if (Date.now() - fetchedAt > REFRESH_MS) load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load, state])
+
   const firstHour = useMemo(() => (grid ? currentHourIndex(grid.times) : 0), [grid])
 
-  // Animação da linha do tempo (botão play)
+  // Linha do tempo automática (botão play)
   useEffect(() => {
     if (!playing || !grid) return
     const id = window.setInterval(() => {
@@ -116,34 +174,42 @@ export default function WindMap() {
     return () => window.clearInterval(id)
   }, [playing, grid, firstHour])
 
-  // Partículas do vento
+  /* ---------- Tamanho do mapa ---------- */
+
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    const update = () => {
+      const w = box.clientWidth
+      const h = box.clientHeight
+      setSize({ w, h })
+      setView((v) => clampView(v, w, h))
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [])
+
+  /* ---------- Vento animado (partículas) ---------- */
+
   useEffect(() => {
     const canvas = canvasRef.current
-    const box = boxRef.current
-    if (!canvas || !box || !grid) return
+    if (!canvas || !grid || size.w === 0) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-
-    let width = 0
-    let height = 0
+    const { w: width, h: height } = size
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const resize = () => {
-      width = box.clientWidth
-      height = box.clientHeight
-      canvas.width = Math.round(width * dpr)
-      canvas.height = Math.round(height * dpr)
-      canvas.style.width = `${width}px`
-      canvas.style.height = `${height}px`
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(box)
+    canvas.width = Math.round(width * dpr)
+    canvas.height = Math.round(height * dpr)
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const toLatLon = (px: number, py: number) => ({
-      lat: yToLat(MIN_Y + (py / height) * MAP_H),
-      lon: xToLon(MIN_X + (px / width) * MAP_W),
-    })
+    const toLatLon = (sx: number, sy: number) => {
+      const v = viewRef.current
+      return fracToLatLon((sx - v.ox) / v.s / width, (sy - v.oy) / v.s / height)
+    }
 
     // Sem animação (preferência do sistema): setas paradas
     if (reduceMotion) {
@@ -154,10 +220,9 @@ export default function WindMap() {
           const { lat, lon } = toLatLon(x, y)
           const w = windAt(grid, hour, lat, lon)
           const len = Math.min(step * 0.42, 6 + w.speed * 0.5)
-          const ang = Math.atan2(-w.v, w.u)
           ctx.save()
           ctx.translate(x, y)
-          ctx.rotate(ang)
+          ctx.rotate(Math.atan2(-w.v, w.u))
           ctx.strokeStyle = windColor(w.speed, 0.95)
           ctx.fillStyle = windColor(w.speed, 0.95)
           ctx.lineWidth = 2
@@ -174,20 +239,25 @@ export default function WindMap() {
           ctx.restore()
         }
       }
-      return () => observer.disconnect()
+      return
     }
 
-    const count = Math.round(Math.min(1400, Math.max(500, (width * height) / 380)))
+    const count = Math.round(Math.min(1500, Math.max(500, (width * height) / 360)))
     const particles = Array.from({ length: count }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
       age: Math.floor(Math.random() * 80),
     }))
-    const scale = width / 900 // velocidade visual proporcional ao tamanho do mapa
+    const speedScale = width / 900
+    let lastView = viewRef.current
     let raf = 0
 
     const frame = () => {
-      // Apaga um pouco o quadro anterior, deixando o "rastro"
+      // Mapa mexeu (zoom/arrastar)? Limpa os rastros antigos
+      if (viewRef.current !== lastView) {
+        ctx.clearRect(0, 0, width, height)
+        lastView = viewRef.current
+      }
       ctx.globalCompositeOperation = 'destination-out'
       ctx.fillStyle = 'rgba(0,0,0,0.09)'
       ctx.fillRect(0, 0, width, height)
@@ -198,8 +268,8 @@ export default function WindMap() {
       for (const p of particles) {
         const { lat, lon } = toLatLon(p.x, p.y)
         const w = windAt(grid, hour, lat, lon)
-        const nx = p.x + w.u * 0.09 * scale
-        const ny = p.y - w.v * 0.09 * scale
+        const nx = p.x + w.u * 0.09 * speedScale
+        const ny = p.y - w.v * 0.09 * speedScale
         ctx.strokeStyle = windColor(w.speed, 0.9)
         ctx.beginPath()
         ctx.moveTo(p.x, p.y)
@@ -218,31 +288,103 @@ export default function WindMap() {
     }
     ctx.clearRect(0, 0, width, height)
     raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grid, hour, reduceMotion, size, reduceMotion ? view : null])
 
-    return () => {
-      cancelAnimationFrame(raf)
-      observer.disconnect()
+  /* ---------- Zoom e arrastar (dedos, mouse e botões) ---------- */
+
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const gesture = useRef({ moved: 0, pinchDist: 0, midX: 0, midY: 0 })
+
+  const local = (event: { clientX: number; clientY: number }) => {
+    const rect = boxRef.current!.getBoundingClientRect()
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!boxRef.current) return
+    boxRef.current.setPointerCapture(event.pointerId)
+    pointers.current.set(event.pointerId, local(event))
+    gesture.current.moved = 0
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()]
+      gesture.current.pinchDist = Math.hypot(a.x - b.x, a.y - b.y)
+      gesture.current.midX = (a.x + b.x) / 2
+      gesture.current.midY = (a.y + b.y) / 2
     }
-  }, [grid, hour, reduceMotion])
+  }
 
-  // Atualiza o ponto tocado quando muda o horário
+  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const prev = pointers.current.get(event.pointerId)
+    if (!prev) return
+    const now = local(event)
+    pointers.current.set(event.pointerId, now)
+    const { w, h } = sizeRef.current
+
+    if (pointers.current.size === 1) {
+      const dx = now.x - prev.x
+      const dy = now.y - prev.y
+      gesture.current.moved += Math.abs(dx) + Math.abs(dy)
+      if (viewRef.current.s > 1) {
+        setView((v) => clampView({ ...v, ox: v.ox + dx, oy: v.oy + dy }, w, h))
+      }
+    } else if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+      const midX = (a.x + b.x) / 2
+      const midY = (a.y + b.y) / 2
+      const g = gesture.current
+      g.moved += 10
+      setView((v) => {
+        const zoomed = zoomAt(v, dist / (g.pinchDist || dist), midX, midY, w, h)
+        return clampView({ ...zoomed, ox: zoomed.ox + midX - g.midX, oy: zoomed.oy + midY - g.midY }, w, h)
+      })
+      g.pinchDist = dist
+      g.midX = midX
+      g.midY = midY
+    }
+  }
+
+  function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    const point = pointers.current.get(event.pointerId)
+    const single = pointers.current.size === 1
+    pointers.current.delete(event.pointerId)
+    // Toque rápido, sem arrastar: mostra o vento naquele ponto
+    if (single && point && gesture.current.moved < 8 && grid) {
+      const v = viewRef.current
+      const { w, h } = sizeRef.current
+      setProbe(fracToLatLon((point.x - v.ox) / v.s / w, (point.y - v.oy) / v.s / h))
+    }
+  }
+
+  // Rodinha do mouse (computador)
   useEffect(() => {
-    setProbe(null)
-  }, [hour])
-
-  function onPointer(event: ReactPointerEvent<HTMLDivElement>) {
     const box = boxRef.current
-    if (!box || !grid) return
-    const rect = box.getBoundingClientRect()
-    const px = event.clientX - rect.left
-    const py = event.clientY - rect.top
-    const lat = yToLat(MIN_Y + (py / rect.height) * MAP_H)
-    const lon = xToLon(MIN_X + (px / rect.width) * MAP_W)
-    const w = windAt(grid, hour, lat, lon)
-    setProbe({ left: `${(px / rect.width) * 100}%`, top: `${(py / rect.height) * 100}%`, speed: w.speed, gust: w.gust, from: w.from })
+    if (!box) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const { x, y } = local(event)
+      const { w, h } = sizeRef.current
+      setView((v) => zoomAt(v, Math.exp(-event.deltaY * 0.0015), x, y, w, h))
+    }
+    box.addEventListener('wheel', onWheel, { passive: false })
+    return () => box.removeEventListener('wheel', onWheel)
+  }, [])
+
+  const zoomButton = (factor: number) => setView((v) => zoomAt(v, factor, size.w / 2, size.h / 2, size.w, size.h))
+
+  /* ---------- Posição na tela ---------- */
+
+  const screen = (lat: number, lon: number) => {
+    const { fx, fy } = frac(lat, lon)
+    return { left: view.ox + view.s * fx * size.w, top: view.oy + view.s * fy * size.h }
   }
 
   const marina = grid ? windAt(grid, hour, WEATHER_PLACE.lat, WEATHER_PLACE.lon) : null
+  const probeWind = grid && probe ? windAt(grid, hour, probe.lat, probe.lon) : null
+  const probePos = probe ? screen(probe.lat, probe.lon) : null
+  const marinaPos = screen(WEATHER_PLACE.lat, WEATHER_PLACE.lon)
 
   return (
     <section className="bg-navy-dark py-16 text-white" aria-labelledby="mapa-ventos-titulo">
@@ -254,19 +396,26 @@ export default function WindMap() {
           </h2>
           <div className="mx-auto my-5 h-0.5 w-10 bg-teal" />
           <p className="mx-auto max-w-2xl text-sm font-light leading-relaxed text-white/80">
-            Veja para onde e com que força o vento sopra no mar de Ubatuba, agora e nos próximos dias. Toque no mapa para
-            ver o vento em qualquer ponto.
+            Veja para onde e com que força o vento sopra no mar de Ubatuba, de Tabatinga à Ilha das Couves, agora e nos
+            próximos dias. Toque no mapa para ver o vento em qualquer ponto e use dois dedos (ou os botões) para dar zoom.
           </p>
         </Reveal>
 
         <div
           ref={boxRef}
-          onPointerDown={onPointer}
-          className="relative w-full cursor-crosshair touch-pan-y select-none overflow-hidden rounded-3xl border border-white/10 bg-[#0b1a2e] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
-          style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
+          className="relative w-full cursor-crosshair select-none overflow-hidden rounded-3xl border border-white/10 bg-[#0b1a2e] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
+          style={{ aspectRatio: `${MAP_W} / ${MAP_H}`, touchAction: view.s > 1 ? 'none' : 'pan-y' }}
         >
           {/* Mapa de fundo, escurecido no tom da Royal Marine */}
-          <div className="absolute inset-0 [filter:invert(1)_hue-rotate(180deg)_brightness(0.8)_saturate(0.55)]" aria-hidden="true">
+          <div
+            className="absolute inset-0 origin-top-left [filter:invert(1)_hue-rotate(180deg)_brightness(0.8)_saturate(0.55)]"
+            style={{ transform: `translate(${view.ox}px, ${view.oy}px) scale(${view.s})` }}
+            aria-hidden="true"
+          >
             {TILES.map((t) => (
               <img
                 key={`${t.x}-${t.y}`}
@@ -281,39 +430,70 @@ export default function WindMap() {
           </div>
           <div className="absolute inset-0 bg-navy-dark/25" aria-hidden="true" />
 
-          <canvas ref={canvasRef} className="absolute inset-0" aria-hidden="true" />
+          <canvas ref={canvasRef} className="pointer-events-none absolute inset-0" aria-hidden="true" />
 
           {/* Nomes dos lugares */}
-          {PLACES.map((p) => (
-            <span
-              key={p.name}
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] font-medium text-white/80 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] sm:text-xs"
-              style={pos(p.lat, p.lon)}
-            >
-              {p.name}
-            </span>
-          ))}
+          {size.w > 0
+            ? PLACES.map((p) => {
+                const at = screen(p.lat, p.lon)
+                return (
+                  <span
+                    key={p.name}
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] font-medium text-white/85 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] sm:text-xs"
+                    style={{ left: at.left, top: at.top }}
+                  >
+                    {p.name}
+                  </span>
+                )
+              })
+            : null}
 
           {/* Royal Marine */}
-          <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={pos(WEATHER_PLACE.lat, WEATHER_PLACE.lon)}>
-            <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gold px-2 py-1 text-[10px] font-semibold text-navy-dark shadow-lg sm:text-xs">
-              <Anchor size={12} aria-hidden="true" /> Royal Marine
+          {size.w > 0 ? (
+            <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: marinaPos.left, top: marinaPos.top }}>
+              <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gold px-2 py-1 text-[10px] font-semibold text-navy-dark shadow-lg sm:text-xs">
+                <Anchor size={12} aria-hidden="true" /> Royal Marine
+              </span>
             </span>
-          </span>
+          ) : null}
 
           {/* Ponto tocado */}
-          {probe ? (
-            <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[115%]" style={{ left: probe.left, top: probe.top }}>
+          {probeWind && probePos ? (
+            <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[115%]" style={{ left: probePos.left, top: probePos.top }}>
               <div className="whitespace-nowrap rounded-2xl border border-white/15 bg-navy-dark/90 px-3 py-2 text-xs shadow-xl backdrop-blur">
                 <p className="font-medium text-white">
-                  {Math.round(probe.speed)} km/h · {Math.round(toKnots(probe.speed))} nós
+                  {Math.round(probeWind.speed)} km/h · {Math.round(toKnots(probeWind.speed))} nós
                 </p>
                 <p className="text-white/70">
-                  De {directionLabel(probe.from)} · rajadas {Math.round(probe.gust)} km/h
+                  De {directionLabel(probeWind.from)} · rajadas {Math.round(probeWind.gust)} km/h
                 </p>
               </div>
             </div>
           ) : null}
+
+          {/* Botões de zoom */}
+          <div className="absolute right-2 top-2 z-20 flex flex-col gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+            {[
+              { label: 'Aproximar', icon: Plus, action: () => zoomButton(1.6), disabled: view.s >= MAX_SCALE },
+              { label: 'Afastar', icon: Minus, action: () => zoomButton(1 / 1.6), disabled: view.s <= 1 },
+              { label: 'Ver o mapa inteiro', icon: Maximize2, action: () => setView({ s: 1, ox: 0, oy: 0 }), disabled: view.s <= 1 },
+            ].map((b) => {
+              const Icon = b.icon
+              return (
+                <button
+                  key={b.label}
+                  type="button"
+                  onClick={b.action}
+                  disabled={b.disabled}
+                  aria-label={b.label}
+                  title={b.label}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-navy-dark/80 text-white shadow-lg backdrop-blur transition hover:bg-navy disabled:opacity-40"
+                >
+                  <Icon size={16} aria-hidden="true" />
+                </button>
+              )
+            })}
+          </div>
 
           {state.status !== 'ready' ? (
             <div className="absolute inset-0 flex items-center justify-center bg-navy-dark/60 text-sm text-white/80">
@@ -325,7 +505,7 @@ export default function WindMap() {
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
             rel="noreferrer"
-            className="absolute bottom-1 right-2 text-[9px] text-white/60 hover:text-white"
+            className="absolute bottom-1 right-2 z-20 text-[9px] text-white/60 hover:text-white"
             onPointerDown={(e) => e.stopPropagation()}
           >
             © OpenStreetMap
@@ -386,11 +566,17 @@ export default function WindMap() {
               {item.label}
             </span>
           ))}
+          {grid ? (
+            <span className="ml-auto flex items-center gap-1.5 text-white/60">
+              <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
+              Atualizado às {clock(grid.fetchedAt)} · atualiza sozinho a cada 30 min
+            </span>
+          ) : null}
         </div>
 
         <p className="mt-4 text-xs font-light leading-relaxed text-white/60">
-          Previsão calculada (Open-Meteo), não é o vento medido na hora. Antes de sair, confira sempre os avisos da Marinha e
-          da Capitania dos Portos.
+          Previsão calculada por modelos meteorológicos (Open-Meteo), não é o vento medido na hora. Perto de morros e da
+          costa, o vento real pode variar. Antes de sair, confira sempre os avisos da Marinha e da Capitania dos Portos.
         </p>
       </div>
     </section>
