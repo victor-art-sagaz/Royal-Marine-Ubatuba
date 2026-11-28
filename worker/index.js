@@ -11,6 +11,7 @@
  */
 
 const QUINZE_MIN = 15 * 60
+const TRINTA_MIN = 30 * 60
 
 const DESTINOS = {
   forecast: { gratis: 'https://api.open-meteo.com/v1/forecast', pago: 'https://customer-api.open-meteo.com/v1/forecast' },
@@ -31,9 +32,15 @@ async function openMeteo(request, env, ctx, tipo) {
   const destino = DESTINOS[tipo]
   if (!destino) return json({ error: 'Endereço inválido' }, 404)
 
-  const lat = Number(url.searchParams.get('latitude'))
-  const lon = Number(url.searchParams.get('longitude'))
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !dentroDeUbatuba(lat, lon)) {
+  // Aceita um ponto ou vários (mapa de ventos), todos dentro de Ubatuba
+  const lats = (url.searchParams.get('latitude') ?? '').split(',').map(Number)
+  const lons = (url.searchParams.get('longitude') ?? '').split(',').map(Number)
+  const pontosOk =
+    lats.length > 0 &&
+    lats.length <= 60 &&
+    lats.length === lons.length &&
+    lats.every((lat, i) => Number.isFinite(lat) && Number.isFinite(lons[i]) && dentroDeUbatuba(lat, lons[i]))
+  if (!pontosOk) {
     return json({ error: 'Local fora de Ubatuba' }, 400)
   }
 
@@ -60,7 +67,8 @@ async function openMeteo(request, env, ctx, tipo) {
   const pronta = new Response(await resposta.text(), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': `public, max-age=${QUINZE_MIN}`,
+      // Mapa de ventos (vários pontos) fica guardado 30 min; o resto, 15 min
+      'Cache-Control': `public, max-age=${lats.length > 1 ? TRINTA_MIN : QUINZE_MIN}`,
     },
   })
   ctx.waitUntil(cache.put(chaveCache, pronta.clone()))

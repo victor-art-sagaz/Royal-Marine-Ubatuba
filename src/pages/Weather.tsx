@@ -5,6 +5,7 @@ import AlertDialog from '../components/AlertDialog'
 import type { AlertTarget } from '../components/AlertDialog'
 import InstallAppButton from '../components/InstallAppButton'
 import ShareWhatsAppButton from '../components/ShareWhatsAppButton'
+import WindMap from '../components/WindMap'
 import { dateFromBrazilIso } from '../lib/alerts'
 import GlassButton from '../components/GlassButton'
 import Reveal from '../components/Reveal'
@@ -536,6 +537,7 @@ export default function Weather() {
           <AlertsSection data={state.data} />
           <DailySection days={state.data.daily} />
           <SeaSection data={state.data} />
+          <WindMap />
         </>
       ) : null}
 

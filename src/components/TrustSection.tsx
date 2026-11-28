@@ -77,7 +77,7 @@ export default function TrustSection() {
         <div className="rounded-3xl bg-gradient-to-br from-navy-dark via-navy to-[#0e3a52] p-7 text-white shadow-lg sm:p-10">
           <div className="grid items-center gap-8 lg:grid-cols-[1.3fr_1fr]">
             <div>
-              <h3 className="font-display text-2xl font-light tracking-wide">Nossos compromissos com você</h3>
+              <h3 className="font-display text-2xl font-light tracking-wide text-white">Nossos compromissos com você</h3>
               <ul className="mt-4 grid gap-2.5">
                 {promises.map((promise) => (
                   <li key={promise} className="flex items-start gap-2.5 text-sm font-light text-white/90">

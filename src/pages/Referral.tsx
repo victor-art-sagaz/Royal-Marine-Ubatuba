@@ -97,7 +97,7 @@ export default function Referral() {
       <section className="sea-bg relative overflow-hidden py-16 text-white">
         <Reveal className="relative mx-auto max-w-xl px-6">
           <div className="rounded-3xl border border-white/15 bg-navy-dark/55 p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-md sm:p-8">
-            <h2 className="font-display text-2xl font-light tracking-wide">Crie o seu link de indicação</h2>
+            <h2 className="font-display text-2xl font-light tracking-wide text-white">Crie o seu link de indicação</h2>
             <label htmlFor="referral-name" className="mt-5 mb-1.5 block text-[11px] font-medium uppercase tracking-[0.14em] text-white/75">
               Seu nome
             </label>
