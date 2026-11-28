@@ -31,17 +31,46 @@ const MAX_Y = latToY(WIND_BOUNDS.south)
 const MAP_W = MAX_X - MIN_X
 const MAP_H = MAX_Y - MIN_Y
 
-const TILES = (() => {
-  const list: { x: number; y: number; left: number; top: number }[] = []
-  for (let tx = Math.floor(MIN_X / TILE); tx <= Math.floor(MAX_X / TILE); tx++) {
-    for (let ty = Math.floor(MIN_Y / TILE); ty <= Math.floor(MAX_Y / TILE); ty++) {
-      list.push({ x: tx, y: ty, left: ((tx * TILE - MIN_X) / MAP_W) * 100, top: ((ty * TILE - MIN_Y) / MAP_H) * 100 })
+interface MapTile {
+  key: string
+  url: string
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/**
+ * Pedaços do mapa (tiles) de um nível de detalhe z, só da parte visível.
+ * Posição e tamanho em % do mapa inteiro.
+ */
+function tilesFor(z: number, fx0: number, fx1: number, fy0: number, fy1: number): MapTile[] {
+  const size = TILE / 2 ** (z - ZOOM) // tamanho de um tile do nível z, medido no nível 12
+  const x0 = Math.floor((MIN_X + fx0 * MAP_W) / size)
+  const x1 = Math.floor((MIN_X + fx1 * MAP_W) / size)
+  const y0 = Math.floor((MIN_Y + fy0 * MAP_H) / size)
+  const y1 = Math.floor((MIN_Y + fy1 * MAP_H) / size)
+  const list: MapTile[] = []
+  for (let tx = x0; tx <= x1; tx++) {
+    for (let ty = y0; ty <= y1; ty++) {
+      list.push({
+        key: `${z}/${tx}/${ty}`,
+        url: `https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`,
+        left: ((tx * size - MIN_X) / MAP_W) * 100,
+        top: ((ty * size - MIN_Y) / MAP_H) * 100,
+        width: (size / MAP_W) * 100,
+        height: (size / MAP_H) * 100,
+      })
     }
   }
   return list
-})()
-const TILE_W = (TILE / MAP_W) * 100
-const TILE_H = (TILE / MAP_H) * 100
+}
+
+/** Camada de fundo (mapa inteiro, sempre carregada) */
+const BASE_TILES = tilesFor(ZOOM, 0, 1, 0, 1)
+
+/** Nível de detalhe mais alto usado nas imagens do mapa */
+const MAX_DETAIL = 17
 
 /** Fração (0 a 1) da posição de um ponto no mapa inteiro */
 const frac = (lat: number, lon: number) => ({ fx: (lonToX(lon) - MIN_X) / MAP_W, fy: (latToY(lat) - MIN_Y) / MAP_H })
@@ -58,7 +87,7 @@ const PLACES = [
 
 /* ------------------------------------- Zoom ------------------------------------- */
 
-const MAX_SCALE = 5
+const MAX_SCALE = 10
 const REFRESH_MS = 30 * 60 * 1000
 
 interface View {
@@ -431,6 +460,21 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
     return { left: view.ox + view.s * fx * size.w, top: view.oy + view.s * fy * size.h }
   }
 
+  // Imagens mais detalhadas conforme o zoom (como no Google Maps)
+  const detailTiles = useMemo(() => {
+    if (size.w === 0) return []
+    const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 3) : 1
+    const pxPerBase = ((size.w * view.s) / MAP_W) * dpr // pixels da tela por pixel do nível 12
+    const z = Math.min(MAX_DETAIL, ZOOM + Math.max(0, Math.ceil(Math.log2(pxPerBase))))
+    if (z <= ZOOM) return []
+    const fx0 = Math.max(0, -view.ox / (view.s * size.w))
+    const fx1 = Math.min(1, (size.w - view.ox) / (view.s * size.w))
+    const fy0 = Math.max(0, -view.oy / (view.s * size.h))
+    const fy1 = Math.min(1, (size.h - view.oy) / (view.s * size.h))
+    const list = tilesFor(z, fx0, fx1, fy0, fy1)
+    return list.length > 120 ? tilesFor(z - 1, fx0, fx1, fy0, fy1) : list
+  }, [size, view])
+
   const marina = grid ? windAt(grid, hour, WEATHER_PLACE.lat, WEATHER_PLACE.lon) : null
   const probeWind = grid && probe ? windAt(grid, hour, probe.lat, probe.lon) : null
   const probePos = probe ? screen(probe.lat, probe.lon) : null
@@ -453,15 +497,15 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
             style={{ transform: `translate(${view.ox}px, ${view.oy}px) scale(${view.s})` }}
             aria-hidden="true"
           >
-            {TILES.map((t) => (
+            {[...BASE_TILES, ...detailTiles].map((t) => (
               <img
-                key={`${t.x}-${t.y}`}
-                src={`https://tile.openstreetmap.org/${ZOOM}/${t.x}/${t.y}.png`}
+                key={t.key}
+                src={t.url}
                 alt=""
                 draggable={false}
-                loading="lazy"
+                decoding="async"
                 className="absolute max-w-none"
-                style={{ left: `${t.left}%`, top: `${t.top}%`, width: `${TILE_W}%`, height: `${TILE_H}%` }}
+                style={{ left: `${t.left}%`, top: `${t.top}%`, width: `${t.width}%`, height: `${t.height}%` }}
               />
             ))}
           </div>
