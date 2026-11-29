@@ -381,3 +381,45 @@ h1, h2, h3, h4 {
     animation: none;
   }
 }
+
+
+/* ============ App: tema claro (as cores escuras originais continuam como padrão) ============ */
+/* Partes com a classe keep-dark (mapa de ventos, cartão do tempo agora, relógio da maré) continuam escuras. */
+.app-light .text-white:not(.keep-dark):not(.keep-dark *) { color: #14284b; }
+.app-light .text-white\/85:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.85); }
+.app-light .text-white\/80:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.8); }
+.app-light .text-white\/70:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.72); }
+.app-light .text-white\/60:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.66); }
+.app-light .text-white\/55:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.62); }
+.app-light .text-white\/50:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.6); }
+.app-light .text-white\/45:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.58); }
+.app-light .text-white\/40:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.52); }
+.app-light .bg-white\/\[0\.03\]:not(.keep-dark):not(.keep-dark *) { background-color: rgba(255, 255, 255, 0.6); box-shadow: 0 1px 3px rgba(20, 40, 75, 0.06); }
+.app-light .bg-white\/\[0\.05\]:not(.keep-dark):not(.keep-dark *) { background-color: rgba(255, 255, 255, 0.88); box-shadow: 0 1px 3px rgba(20, 40, 75, 0.06); }
+.app-light .bg-white\/\[0\.06\]:not(.keep-dark):not(.keep-dark *) { background-color: rgba(255, 255, 255, 0.9); box-shadow: 0 1px 3px rgba(20, 40, 75, 0.06); }
+.app-light .bg-white\/\[0\.07\]:not(.keep-dark):not(.keep-dark *) { background-color: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 3px rgba(20, 40, 75, 0.06); }
+.app-light .bg-white\/10:not(.keep-dark):not(.keep-dark *) { background-color: rgba(20, 40, 75, 0.06); }
+.app-light .bg-white\/15:not(.keep-dark):not(.keep-dark *) { background-color: rgba(20, 40, 75, 0.08); }
+.app-light .bg-white\/20:not(.keep-dark):not(.keep-dark *) { background-color: rgba(20, 40, 75, 0.1); }
+.app-light .bg-white\/25:not(.keep-dark):not(.keep-dark *) { background-color: rgba(20, 40, 75, 0.14); }
+.app-light .border-white\/10:not(.keep-dark):not(.keep-dark *) { border-color: rgba(20, 40, 75, 0.1); }
+.app-light .border-white\/15:not(.keep-dark):not(.keep-dark *) { border-color: rgba(20, 40, 75, 0.14); }
+.app-light .border-white\/20:not(.keep-dark):not(.keep-dark *) { border-color: rgba(20, 40, 75, 0.18); }
+.app-light .border-white\/30:not(.keep-dark):not(.keep-dark *) { border-color: rgba(20, 40, 75, 0.25); }
+.app-light .bg-navy-dark\/80:not(.keep-dark):not(.keep-dark *) { background-color: rgba(255, 255, 255, 0.86); }
+.app-light .bg-navy-dark\/85:not(.keep-dark):not(.keep-dark *) { background-color: rgba(255, 255, 255, 0.86); }
+.app-light .bg-navy-dark\/50:not(.keep-dark):not(.keep-dark *) { background-color: rgba(20, 40, 75, 0.08); }
+.app-light .bg-navy-dark\/60:not(.keep-dark):not(.keep-dark *) { background-color: rgba(20, 40, 75, 0.08); }
+.app-light .text-teal:not(.keep-dark):not(.keep-dark *) { color: #2f7f8d; }
+.app-light .text-teal-dark:not(.keep-dark):not(.keep-dark *) { color: #2a6f7c; }
+.app-light .text-\[\#e2bd45\]:not(.keep-dark):not(.keep-dark *) { color: #9a7610; }
+.app-light .text-amber-200:not(.keep-dark):not(.keep-dark *) { color: #92400e; }
+.app-light .text-amber-100:not(.keep-dark):not(.keep-dark *) { color: #92400e; }
+.app-light .text-emerald-200:not(.keep-dark):not(.keep-dark *) { color: #047857; }
+.app-light .text-rose-200:not(.keep-dark):not(.keep-dark *) { color: #be123c; }
+.app-light .shadow-\[0_10px_40px_rgba\(0\,0\,0\,0\.45\)\]:not(.keep-dark):not(.keep-dark *) { box-shadow: 0 10px 30px rgba(20, 40, 75, 0.15); }
+.app-light .hover\:text-white:not(.keep-dark):not(.keep-dark *):hover { color: #14284b; }
+.app-light .hover\:bg-white\/10:not(.keep-dark):not(.keep-dark *):hover { background-color: rgba(20, 40, 75, 0.08); }
+.app-light.from-navy-dark, .app-light .from-navy-dark.via-\[\#0f2347\] { background-image: linear-gradient(to bottom, #f5f9fc, #e9f2f6, #dcebf1); color: #14284b; }
+.app-light .from-\[\#16305a\].to-navy-dark:not(.keep-dark):not(.keep-dark *) { background-image: linear-gradient(to bottom, #ffffff, #eef5f9); }
+.app-light .keep-dark { color: #ffffff; }

@@ -29,7 +29,7 @@ export const pricingPlans: PricingPlan[] = [
   {
     id: 'mensal-basic',
     name: 'Mensal Basic',
-    includes: ['4 descidas e 4 subidas por mês', '3 poitas disponíveis'],
+    includes: ['4 descidas e 4 subidas por mês', 'Poitas disponíveis'],
     note: 'Não inclui bote de apoio.',
     image: '/images/cuidados/conves.jpg',
   },

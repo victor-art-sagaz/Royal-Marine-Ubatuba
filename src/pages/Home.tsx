@@ -15,7 +15,7 @@ const features: Feature[] = [
   { icon: Warehouse, title: 'Vagas cobertas', text: '10.000m² de espaço amplo e coberto para até 150 embarcações.' },
   {
     icon: Anchor,
-    title: '8 poitas',
+    title: 'Poitas',
     text: 'Poitas disponíveis próximas ao canal do Saco da Ribeira, exclusivas para nossos clientes. Com apoio de bote durante o horário de funcionamento da Marina.',
   },
   { icon: ShieldCheck, title: 'Sistema de alarme', text: 'Segurança reforçada para o seu patrimônio, todos os dias.' },

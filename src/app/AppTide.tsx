@@ -45,7 +45,7 @@ function TideGauge({ level, rising }: { level: number; rising: boolean }) {
   const { t } = useApp()
   const fill = Math.min(0.92, Math.max(0.08, level))
   return (
-    <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-full border-2 border-teal/50 bg-navy-dark/60 shadow-[inset_0_0_30px_rgba(0,0,0,0.5)]">
+    <div className="keep-dark relative h-32 w-32 shrink-0 overflow-hidden rounded-full border-2 border-teal/50 bg-navy-dark/60 shadow-[inset_0_0_30px_rgba(0,0,0,0.5)]">
       <div className="absolute inset-x-0 bottom-0 transition-[height] duration-1000" style={{ height: `${fill * 100}%` }}>
         <svg className="absolute -top-3 left-0 h-4 w-[200%] animate-wave-drift" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 10 Q 50 0 100 10 T 200 10 T 300 10 T 400 10 V 20 H 0 Z" fill="#4f9fae" />

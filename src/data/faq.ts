@@ -21,7 +21,7 @@ export const faq: FaqItem[] = [
     icon: Warehouse,
     answer: [
       'São 10.000 m² de espaço coberto, com capacidade para até 150 embarcações. Todas as vagas são cobertas.',
-      'Temos hall social, vestiários, home-box e Wi-Fi, além de 8 poitas próximas ao canal do Saco da Ribeira, exclusivas para nossos clientes.',
+      'Temos hall social, vestiários, home-box e Wi-Fi, além de poitas próximas ao canal do Saco da Ribeira, exclusivas para nossos clientes.',
     ],
   },
   {
