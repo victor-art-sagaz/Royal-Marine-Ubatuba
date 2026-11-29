@@ -22,7 +22,21 @@ import Weather from './pages/Weather'
 
 /** No app instalado, só existem Maré e Tempo: qualquer página do site leva para a Maré */
 function SiteLayout() {
-  return isStandalone() ? <Navigate to="/app/mare" replace /> : <Layout />
+  // Botão "Visitar o site" do perfil do app: abre o site completo mesmo dentro do app instalado
+  try {
+    if (new URLSearchParams(window.location.search).has('site')) {
+      sessionStorage.setItem('rm-ver-site', '1')
+    }
+  } catch {
+    // Se o navegador bloquear o armazenamento, o site segue o comportamento normal
+  }
+  let verSite = false
+  try {
+    verSite = sessionStorage.getItem('rm-ver-site') === '1'
+  } catch {
+    verSite = false
+  }
+  return isStandalone() && !verSite ? <Navigate to="/app/mare" replace /> : <Layout />
 }
 
 export default function App() {

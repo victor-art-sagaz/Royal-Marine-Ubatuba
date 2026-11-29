@@ -554,7 +554,7 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
           </button>
 
           <a
-            href={SITE_URL}
+            href={`${SITE_URL}/?site=1`}
             target="_blank"
             rel="noreferrer"
             className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 py-3 text-sm text-white/85 hover:bg-white/10"
