@@ -20,7 +20,7 @@ import {
 import type { Session } from './supabase'
 
 /** Endereço do site oficial (troque aqui quando o domínio próprio estiver ativo) */
-export const SITE_URL = 'https://royal-marine-ubatuba.vercel.app'
+export const SITE_URL = 'https://royalmarineubatuba.com.br'
 
 type Texts = {
   title: string
