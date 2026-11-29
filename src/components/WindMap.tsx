@@ -488,7 +488,7 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
-          className="relative w-full cursor-crosshair select-none overflow-hidden rounded-3xl border border-white/10 bg-[#0b1a2e] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
+          className="keep-dark relative w-full cursor-crosshair select-none overflow-hidden rounded-3xl border border-white/10 bg-[#0b1a2e] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
           style={{ aspectRatio: `${MAP_W} / ${MAP_H}`, touchAction: view.s > 1 ? 'none' : 'pan-y' }}
         >
           {/* Mapa de fundo, escurecido no tom da Royal Marine */}

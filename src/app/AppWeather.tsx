@@ -112,7 +112,7 @@ export default function AppWeather() {
       <div className="space-y-4 landscape:grid landscape:grid-cols-2 landscape:items-start landscape:gap-4 landscape:space-y-0">
       <div className="min-w-0 space-y-4">
       {/* Agora */}
-      <section aria-label={t('now')} className="keep-dark relative animate-fade-up overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#1d4a78] via-[#16305a] to-navy-dark p-5">
+      <section aria-label={t('now')} className="relative animate-fade-up overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#1d4a78] via-[#16305a] to-navy-dark p-5">
         <div className="flex items-center justify-between">
           <div>
             <p className="font-display text-7xl font-light leading-none">{round(current.temperature)}°</p>

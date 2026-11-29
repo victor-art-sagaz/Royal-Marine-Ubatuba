@@ -89,7 +89,7 @@ export default function AppWind() {
   const { lang, locale, dir } = useApp()
   const text = TEXTS[lang] ?? TEXTS['pt-BR']
   return (
-    <section aria-label={text.title} className="keep-dark rounded-[2rem] bg-navy-dark border border-white/10 p-3">
+    <section aria-label={text.title} className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-3">
       <div className="mb-3 flex items-center gap-2 px-1">
         <Wind size={18} className="text-teal" aria-hidden="true" />
         <h2 className="font-display text-lg font-light normal-case tracking-wide text-white">{text.title}</h2>
