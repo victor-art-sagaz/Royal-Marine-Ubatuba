@@ -6,7 +6,7 @@ import { contact, images } from '../data/site'
 /** Se quiser mostrar o CNPJ na política, escreva aqui, por exemplo: '00.000.000/0001-00'. Vazio = não aparece. */
 const cnpj: string = ''
 
-const updatedAt = '15 de novembro de 2026'
+const updatedAt = '29 de novembro de 2026'
 
 interface PolicySection {
   title: string
@@ -24,7 +24,7 @@ const sections: PolicySection[] = [
   {
     title: '2. Quais dados coletamos',
     paragraphs: [
-      'Coletamos apenas o que você mesmo digita no formulário da página Contato (ou nos envia por WhatsApp e e-mail):',
+      'No site, coletamos apenas o que você mesmo digita no formulário da página Contato (ou nos envia por WhatsApp e e-mail). Os dados do Mural do app estão explicados no item 8.',
     ],
     bullets: [
       'nome, e-mail e telefone;',
@@ -71,7 +71,21 @@ const sections: PolicySection[] = [
     ],
   },
   {
-    title: '8. Serviços de terceiros que aparecem no site',
+    title: '8. Mural de fotos do app',
+    paragraphs: [
+      'No Mural do app, os clientes podem publicar fotos do mar e da marina. Para ver as fotos, não é preciso entrar. Para publicar, curtir ou denunciar, é preciso entrar com a conta Google.',
+      'Ao entrar com o Google, recebemos o seu nome, o seu e-mail e a sua foto da conta Google, e guardamos a data do último acesso. O seu nome e a sua foto de perfil aparecem ao lado das suas publicações. Se preferir, você pode trocar a foto do Google por uma da galeria do celular; nesse caso, guardamos só a última foto escolhida.',
+      'Para publicar, pedimos também um telefone de contato e, se você quiser informar, se tem embarcação, o tipo e o nome dela. Esses dados ficam no seu perfil e não aparecem para os outros usuários: só você e a equipe da Royal Marine podem vê-los. Eles servem para a equipe falar com você sobre uma publicação, se for preciso.',
+      'O número de curtidas de cada foto aparece para todos. Não mostramos a lista de quem curtiu.',
+      'Antes de enviar uma foto, o próprio app diminui o tamanho dela e apaga os dados escondidos no arquivo, como a localização do GPS do celular. O app não pede a sua localização.',
+      'Para manter o Mural seguro, uma foto denunciada por 3 pessoas fica escondida até a equipe revisar. Nesse momento, a equipe da Royal Marine recebe um e-mail com as informações da publicação denunciada (local, legenda e horário) e os dados de quem publicou (nome, e-mail, telefone e embarcação), para poder revisar e, se for o caso, entrar em contato. Esse e-mail é enviado pelo serviço Resend.',
+      'Todas as publicações, fotos, curtidas e denúncias são apagadas automaticamente todos os dias às 23:59 (horário de Brasília). O seu perfil (telefone, embarcação e foto de perfil) fica guardado enquanto você usar o Mural. Contas que ficam 30 dias sem entrar são apagadas com todos os dados. Você também pode apagar as suas fotos a qualquer momento e, no próprio app, apagar a sua conta e todos os seus dados com um toque.',
+      'Os dados do Mural ficam guardados no Supabase, empresa de banco de dados com conexão segura e regras de acesso que impedem que uma pessoa veja os dados de contato de outra ou altere o que é de outra. O login é feito pelo Google, que segue a política de privacidade dele.',
+      'Tratamos esses dados com base no seu consentimento, ao entrar e publicar no Mural (LGPD, art. 7º, inciso I). Você pode retirar o consentimento a qualquer momento apagando a sua conta.',
+    ],
+  },
+  {
+    title: '9. Serviços de terceiros que aparecem no site',
     paragraphs: [
       'Para funcionar, o site usa serviços de outras empresas. Ao abrir uma página que usa um deles, o seu aparelho se conecta ao serviço, que pode receber o seu endereço de IP e informações técnicas do navegador:',
     ],
@@ -83,22 +97,25 @@ const sections: PolicySection[] = [
       'Google Agenda: recebe o alerta quando você escolhe salvar nele (segue a política de privacidade do Google).',
       'WhatsApp (Meta): recebe a mensagem que você decidir enviar.',
       'Cloudflare: empresa que hospeda o site e guarda registros técnicos de acesso, como data, hora e IP, para manter a segurança.',
+      'Supabase: guarda as publicações do Mural (até a limpeza diária das 23:59) e o perfil de quem usa o Mural.',
+      'Resend: envia à equipe da Royal Marine o e-mail de aviso quando uma foto do Mural recebe 3 denúncias.',
+      'Google (login): confirma quem você é quando você entra no Mural do app.',
     ],
   },
   {
-    title: '9. Compartilhamento',
+    title: '10. Compartilhamento',
     paragraphs: [
       'Não vendemos nem alugamos os seus dados. Só os compartilhamos com os serviços acima, quando necessário para o site funcionar, ou se uma lei ou ordem judicial exigir.',
     ],
   },
   {
-    title: '10. Por quanto tempo guardamos',
+    title: '11. Por quanto tempo guardamos',
     paragraphs: [
       'Mantemos as conversas de atendimento pelo tempo necessário para atender você e cumprir obrigações legais. Se você pedir para apagar, apagamos, salvo quando a lei nos obrigar a manter alguma informação.',
     ],
   },
   {
-    title: '11. Seus direitos',
+    title: '12. Seus direitos',
     paragraphs: ['Pela LGPD, você pode pedir a qualquer momento:'],
     bullets: [
       'confirmar se tratamos dados seus e ter acesso a eles;',
@@ -109,13 +126,13 @@ const sections: PolicySection[] = [
     ],
   },
   {
-    title: '12. Segurança',
+    title: '13. Segurança',
     paragraphs: [
       'O site usa conexão segura (HTTPS) e proteções contra ataques comuns. Mesmo assim, nenhum sistema é totalmente livre de riscos. Por isso, nunca envie senhas, números de cartão ou documentos pelo formulário.',
     ],
   },
   {
-    title: '13. Mudanças nesta política',
+    title: '14. Mudanças nesta política',
     paragraphs: [
       `Podemos atualizar esta política quando for preciso. A data da última atualização aparece no topo desta página. Última atualização: ${updatedAt}.`,
     ],
@@ -160,7 +177,7 @@ export default function Privacy() {
 
           <Reveal>
             <div className="rounded-3xl border border-teal/40 bg-teal/10 p-6">
-              <h2 className="font-display text-2xl font-light tracking-wide text-navy">14. Fale com a gente</h2>
+              <h2 className="font-display text-2xl font-light tracking-wide text-navy">15. Fale com a gente</h2>
               <div className="my-3 h-0.5 w-10 bg-teal" />
               <p className="mb-4 font-light leading-relaxed">
                 Para qualquer pedido ou dúvida sobre os seus dados, escreva para a Royal Marine:
