@@ -428,3 +428,11 @@ h1, h2, h3, h4 {
 .app-light .text-gold:not(.keep-dark):not(.keep-dark *) { color: #9a7610; }
 .app-light .text-white\/75:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.75); }
 .app-light .text-white\/90:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.9); }
+.app-light .text-white\/65:not(.keep-dark):not(.keep-dark *) { color: rgba(20, 40, 75, 0.68); }
+.app-light .bg-white\/\[0\.04\]:not(.keep-dark):not(.keep-dark *) { background-color: rgba(255, 255, 255, 0.85); }
+.app-light .border-white\/25:not(.keep-dark):not(.keep-dark *) { border-color: rgba(20, 40, 75, 0.22); }
+.app-light .hover\:bg-white\/15:not(.keep-dark):not(.keep-dark *):hover { background-color: rgba(20, 40, 75, 0.1); }
+.app-light .placeholder\:text-white\/35:not(.keep-dark):not(.keep-dark *)::placeholder { color: rgba(20, 40, 75, 0.4); }
+.app-light .text-amber-200\/80:not(.keep-dark):not(.keep-dark *) { color: #92400e; }
+.app-light .hover\:text-amber-100:not(.keep-dark):not(.keep-dark *):hover { color: #78350f; }
+.app-light .bg-\[\#16305a\]:not(.keep-dark):not(.keep-dark *) { background-color: #ffffff; }
