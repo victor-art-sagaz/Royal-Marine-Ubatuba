@@ -104,6 +104,28 @@ export function signInWithGoogle() {
   )
 }
 
+/**
+ * Login pelo botão do Google dentro do app (sem sair da tela).
+ * O Google entrega um "crachá" (id_token) e o Supabase troca por uma sessão.
+ * nonce = o código aleatório original (o Google recebeu a versão embaralhada dele).
+ */
+export async function signInWithIdToken(idToken: string, nonce: string): Promise<void> {
+  const res = await fetch(`${URL_BASE}/auth/v1/token?grant_type=id_token`, {
+    method: 'POST',
+    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'google', id_token: idToken, nonce }),
+  })
+  if (!res.ok) throw new Error(`id_token ${res.status}`)
+  const data = (await res.json()) as { access_token: string; refresh_token: string; expires_in: number }
+  const user = await fetchUser(data.access_token)
+  saveSession({
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: Date.now() + data.expires_in * 1000,
+    user,
+  })
+}
+
 /** Ao voltar do Google, o endereço traz o acesso depois do "#". Guarda e limpa o endereço. */
 export async function completeSignInFromUrl(): Promise<boolean> {
   if (!feedEnabled || !window.location.hash.includes('access_token=')) return false

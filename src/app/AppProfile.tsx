@@ -1,3 +1,4 @@
+import { GoogleSignInButton } from './googleSignIn'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Check, ExternalLink, LogOut, Mail, Phone, RefreshCw, Ship, User } from 'lucide-react'
@@ -399,13 +400,18 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
       {!session ? (
         <div className="mt-4 space-y-3">
           <p className="text-sm text-white/80">{tx.signInIntro}</p>
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-3 text-sm font-semibold text-navy shadow"
-          >
-            {tx.signIn}
-          </button>
+          <GoogleSignInButton
+            lang={lang}
+            fallback={
+              <button
+                type="button"
+                onClick={signInWithGoogle}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-3 text-sm font-semibold text-navy shadow"
+              >
+                {tx.signIn}
+              </button>
+            }
+          />
         </div>
       ) : (
         <div className="mt-4 space-y-4">

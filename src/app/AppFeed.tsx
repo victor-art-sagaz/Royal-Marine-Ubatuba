@@ -1,3 +1,4 @@
+import { GoogleSignInButton, requestGoogleSignIn } from './googleSignIn'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Camera, Clock, Flag, Heart, ImagePlus, LogOut, MapPin, RefreshCw, ShieldCheck, Trash2, Eye, User, UserX } from 'lucide-react'
@@ -276,7 +277,7 @@ function PostCard({
   }
   const report = async () => {
     if (!session) {
-      signInWithGoogle()
+      requestGoogleSignIn()
       return
     }
     if (!window.confirm(t('feedReportConfirm'))) return
@@ -301,7 +302,7 @@ function PostCard({
 
   const toggleLike = async () => {
     if (!session) {
-      signInWithGoogle()
+      requestGoogleSignIn()
       return
     }
     const proximo = !liked
@@ -401,7 +402,7 @@ function PostCard({
 }
 
 export default function AppFeed() {
-  const { t } = useApp()
+  const { t, lang } = useApp()
   const session = useSession()
   const [posts, setPosts] = useState<Post[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -546,6 +547,10 @@ export default function AppFeed() {
         </div>
       ) : (
         <div className="rounded-[2rem] border border-white/10 bg-white/[0.06] p-4">
+          <GoogleSignInButton
+            lang={lang}
+            onError={() => setNotice(t('feedError'))}
+            fallback={
           <button
             type="button"
             onClick={signInWithGoogle}
@@ -559,6 +564,8 @@ export default function AppFeed() {
             </svg>
             {t('feedSignIn')}
           </button>
+            }
+          />
           <p className="mt-2 text-center text-[11px] leading-relaxed text-white/55">
             {t('feedSignInNote')}{' '}
             <a href="/privacidade" target="_blank" rel="noreferrer" className="text-teal underline">
