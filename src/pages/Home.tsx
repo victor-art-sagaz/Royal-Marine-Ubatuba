@@ -45,6 +45,12 @@ export default function Home() {
       <section aria-labelledby="inicio-titulo" className="relative flex min-h-[78vh] items-center justify-center overflow-hidden bg-navy-dark px-6 pb-28 pt-24 text-center">
         <img
           src={images.ubatubaOndas}
+          srcSet={`${images.ubatubaOndasMobile} 900w, ${images.ubatubaOndas} 1600w`}
+          sizes="100vw"
+          width={1600}
+          height={1066}
+          {...{ fetchpriority: 'high' }}
+          decoding="async"
           alt="Ondas quebrando em uma costeira de Ubatuba"
           className="absolute inset-0 h-full w-full animate-ken-burns object-cover"
         />
@@ -84,15 +90,25 @@ export default function Home() {
           <div className="relative pb-12 pr-8 sm:pr-12">
             <img
               src={images.galpaoInterior}
+              srcSet={`${images.galpaoInteriorSmall} 640w, ${images.galpaoInterior} 1200w`}
+              sizes="(min-width: 1024px) 580px, 90vw"
               alt="Interior coberto da garagem náutica Royal Marine, em Ubatuba"
-              className="w-full rounded-2xl object-cover shadow-xl"
+              width={1200}
+              height={1043}
+              className="h-auto w-full rounded-2xl object-cover shadow-xl"
               loading="lazy"
+              decoding="async"
             />
             <img
               src={images.galpaoFachada}
+              srcSet={`${images.galpaoFachadaSmall} 400w, ${images.galpaoFachada} 800w`}
+              sizes="(min-width: 1024px) 300px, 45vw"
               alt="Estrutura metálica azul do telhado e embarcações guardadas na Royal Marine"
-              className="absolute bottom-0 right-0 w-1/2 rounded-2xl border-4 border-white object-cover shadow-2xl"
+              width={800}
+              height={601}
+              className="absolute bottom-0 right-0 h-auto w-1/2 rounded-2xl border-4 border-white object-cover shadow-2xl"
               loading="lazy"
+              decoding="async"
             />
           </div>
         </Reveal>

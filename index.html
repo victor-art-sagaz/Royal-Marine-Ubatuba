@@ -58,11 +58,15 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Foto de abertura: começa a baixar logo no início, para a página inicial aparecer mais rápido -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,300;1,400&family=Oswald:wght@300;400;500;600&family=Roboto:wght@300;400;500;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="image"
+      href="/images/ubatuba-ondas.webp"
+      imagesrcset="/images/ubatuba-ondas-900.webp 900w, /images/ubatuba-ondas.webp 1600w"
+      imagesizes="100vw"
+      type="image/webp"
+      fetchpriority="high"
     />
     <title>Garagem Náutica em Ubatuba | Vagas Cobertas | Royal Marine</title>
     <!-- Tela de carregamento: aparece na hora, antes do site terminar de carregar (útil no 4G da praia) -->

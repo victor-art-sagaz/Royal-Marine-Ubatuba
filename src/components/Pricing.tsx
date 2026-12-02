@@ -110,6 +110,7 @@ export default function Pricing() {
                     href={whatsappUrl(contact.quotePhone.whatsappNumber, planMessage(plan))}
                     target="_blank"
                     rel="noreferrer"
+                    aria-label={`Quero o plano ${plan.name} (abre o WhatsApp)`}
                     className={`mt-6 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal ${
                       plan.featured
                         ? 'bg-[#e2bd45] text-navy-dark hover:bg-[#f0cd5a]'

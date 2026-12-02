@@ -145,7 +145,7 @@ export default function GoogleReviews() {
               >
                 <ChevronLeft size={20} />
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-0.5">
                 {reviews.map((r, i) => (
                   <button
                     key={r.id}
@@ -156,10 +156,16 @@ export default function GoogleReviews() {
                     }}
                     aria-label={`Ir para a avaliação ${i + 1}`}
                     aria-current={i === index}
-                    className={`h-2.5 rounded-full transition-all duration-300 ${
-                      i === index ? 'w-8 bg-teal' : 'w-2.5 bg-white/30 hover:bg-white/60'
-                    }`}
-                  />
+                    className="group flex h-6 min-w-6 items-center justify-center"
+                  >
+                    {/* Área de toque maior (24px) que a bolinha, para facilitar no celular */}
+                    <span
+                      aria-hidden="true"
+                      className={`block h-2.5 rounded-full transition-all duration-300 ${
+                        i === index ? 'w-8 bg-teal' : 'w-2.5 bg-white/30 group-hover:bg-white/60'
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
               <button

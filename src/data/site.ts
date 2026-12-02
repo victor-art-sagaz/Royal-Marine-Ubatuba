@@ -53,17 +53,22 @@ export const aboutFooter =
   'O lugar mais seguro para a sua embarcação em Ubatuba, com 10.000m² de vagas cobertas para até 150 embarcações, vestiários, sistema de alarme e monitoramento 24h da sua embarcação.'
 
 export const images = {
-  galpaoInterior: '/images/galpao-interior.jpg',
-  galpaoFachada: '/images/galpao-fachada.jpg',
-  ubatubaOndas: '/images/ubatuba-ondas.jpg',
-  ubatubaPraia: '/images/ubatuba-praia.jpg',
-  ubatubaEnseada: '/images/ubatuba-enseada.jpg',
-  ubatubaBaia: '/images/ubatuba-baia.jpg',
-  ubatubaSurf: '/images/ubatuba-surf.jpg',
-  ubatubaCantinho: '/images/ubatuba-cantinho.jpg',
-  ubatubaCaverna: '/images/ubatuba-caverna.jpg',
-  ubatubaGaivotas: '/images/ubatuba-gaivotas.jpg',
-  ubatubaPlaca: '/images/ubatuba-placa.jpg',
-  /** Foto de @amirimagens: coloque o arquivo em public/images/ubatuba-baleia-jubarte.jpg */
-  ubatubaBaleia: '/images/ubatuba-baleia-jubarte.jpg',
+  galpaoInterior: '/images/galpao-interior.webp',
+  galpaoFachada: '/images/galpao-fachada.webp',
+  /** Versões menores das fotos da garagem, para celular */
+  galpaoInteriorSmall: '/images/galpao-interior-640.webp',
+  galpaoFachadaSmall: '/images/galpao-fachada-400.webp',
+  ubatubaOndas: '/images/ubatuba-ondas.webp',
+  /** Versão menor da foto de abertura, para celular */
+  ubatubaOndasMobile: '/images/ubatuba-ondas-900.webp',
+  ubatubaPraia: '/images/ubatuba-praia.webp',
+  ubatubaEnseada: '/images/ubatuba-enseada.webp',
+  ubatubaBaia: '/images/ubatuba-baia.webp',
+  ubatubaSurf: '/images/ubatuba-surf.webp',
+  ubatubaCantinho: '/images/ubatuba-cantinho.webp',
+  ubatubaCaverna: '/images/ubatuba-caverna.webp',
+  ubatubaGaivotas: '/images/ubatuba-gaivotas.webp',
+  ubatubaPlaca: '/images/ubatuba-placa.webp',
+  /** Foto de @amirimagens: coloque o arquivo em public/images/ubatuba-baleia-jubarte.webp */
+  ubatubaBaleia: '/images/ubatuba-baleia-jubarte.webp',
 }

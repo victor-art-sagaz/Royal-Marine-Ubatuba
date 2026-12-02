@@ -106,7 +106,7 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col items-center gap-2 border-t border-white/10 pt-6 text-center text-xs text-slate-500">
+          <div className="mt-12 flex flex-col items-center gap-2 border-t border-white/10 pt-6 text-center text-xs text-slate-300">
             <Waves size={20} className="text-teal/70" />
             <p>© {new Date().getFullYear()} Royal Marine - Garagem Náutica. Todos os direitos reservados.</p>
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">

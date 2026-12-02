@@ -7,6 +7,7 @@
  *   - Sem a chave, usa o Open-Meteo gratuito.
  *   - Guarda cada resposta por 15 minutos, para não repetir pedidos iguais.
  * • www.royalmarineubatuba.com.br: leva para royalmarineubatuba.com.br.
+ * • /.well-known/...: arquivo que não existe responde 404 (e não a página do site).
  * • Qualquer outro endereço: entrega as páginas do site.
  */
 
@@ -86,6 +87,19 @@ export default {
     if (url.pathname.startsWith('/api/om/')) {
       if (request.method !== 'GET') return json({ error: 'Método não permitido' }, 405)
       return openMeteo(request, env, ctx, url.pathname.slice('/api/om/'.length))
+    }
+    // Arquivos "técnicos" que não existem (ex.: /.well-known/ai-catalog.json): responde "não encontrado",
+    // em vez de entregar a página do site no lugar (o que confunde o Google e as ferramentas de IA)
+    if (url.pathname.startsWith('/.well-known/')) {
+      const arquivo = await env.ASSETS.fetch(request)
+      const tipo = arquivo.headers.get('Content-Type') ?? ''
+      if (!arquivo.ok || tipo.includes('text/html')) {
+        return new Response('Não encontrado', {
+          status: 404,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+        })
+      }
+      return arquivo
     }
     return env.ASSETS.fetch(request)
   },
