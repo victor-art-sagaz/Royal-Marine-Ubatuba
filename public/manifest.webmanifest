@@ -4,7 +4,7 @@
   "description": "Tábua de maré e previsão do tempo de Ubatuba, com alertas no celular. App da Royal Marine - Garagem Náutica.",
   "id": "/",
   "start_url": "/app/mare",
-  "scope": "/",
+  "scope": "/app/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0a1a33",
