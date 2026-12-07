@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { Anchor, Maximize2, Minus, Pause, Play, Plus, RefreshCw, Wind } from 'lucide-react'
+import { Anchor, Expand, RotateCw, Maximize2, Minimize2, Minus, Pause, Play, Plus, RefreshCw, Wind } from 'lucide-react'
 import Reveal from './Reveal'
 import { directionLabel, WEATHER_PLACE } from '../lib/weather'
 import { fetchWindGrid, toKnots, WIND_BOUNDS, WIND_LEGEND, windAt, windColor } from '../lib/windGrid'
@@ -142,6 +143,9 @@ export interface WindTexts {
   zoomIn: string
   zoomOut: string
   zoomReset: string
+  fullscreen: string
+  exitFullscreen: string
+  rotateHint: string
   slider: string
   atMarina: string
   legend: string
@@ -162,6 +166,9 @@ export const WIND_TEXTS_PT: WindTexts = {
   zoomIn: 'Aproximar',
   zoomOut: 'Afastar',
   zoomReset: 'Ver o mapa inteiro',
+  fullscreen: 'Ver em tela cheia',
+  exitFullscreen: 'Sair da tela cheia',
+  rotateHint: 'Vire o celular de lado para ver o mapa ainda maior',
   slider: 'Horário da previsão do vento',
   atMarina: 'No Saco da Ribeira:',
   legend: 'Vento (km/h):',
@@ -191,6 +198,7 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [view, setView] = useState<View>({ s: 1, ox: 0, oy: 0 })
   const [refreshing, setRefreshing] = useState(false)
+  const [full, setFull] = useState(false)
 
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -261,14 +269,17 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
     const update = () => {
       const w = box.clientWidth
       const h = box.clientHeight
+      const before = sizeRef.current.w
+      // Mantém o mesmo pedaço do mapa na tela quando o tamanho muda (ex.: ao entrar na tela cheia)
+      const k = before > 0 ? w / before : 1
       setSize({ w, h })
-      setView((v) => clampView(v, w, h))
+      setView((v) => clampView({ s: v.s, ox: v.ox * k, oy: v.oy * k }, w, h))
     }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [])
+  }, [full])
 
   /* ---------- Vento animado (partículas) ---------- */
 
@@ -415,9 +426,14 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
       const midY = (a.y + b.y) / 2
       const g = gesture.current
       g.moved += 10
+      // Calcula agora (e não dentro do setView): o React pode aplicar a mudança mais tarde,
+      // quando a distância guardada já foi trocada pela do próximo movimento. Era isso que invertia a pinça.
+      const factor = dist / (g.pinchDist || dist)
+      const panX = midX - g.midX
+      const panY = midY - g.midY
       setView((v) => {
-        const zoomed = zoomAt(v, dist / (g.pinchDist || dist), midX, midY, w, h)
-        return clampView({ ...zoomed, ox: zoomed.ox + midX - g.midX, oy: zoomed.oy + midY - g.midY }, w, h)
+        const zoomed = zoomAt(v, factor, midX, midY, w, h)
+        return clampView({ ...zoomed, ox: zoomed.ox + panX, oy: zoomed.oy + panY }, w, h)
       })
       g.pinchDist = dist
       g.midX = midX
@@ -449,7 +465,58 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
     }
     box.addEventListener('wheel', onWheel, { passive: false })
     return () => box.removeEventListener('wheel', onWheel)
+  }, [full])
+
+  /* ---------- Tela cheia ---------- */
+
+  const closeFull = useCallback(() => {
+    setFull(false)
+    pointers.current.clear()
+    try {
+      ;(window.screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.()
+    } catch {
+      // nada a desfazer
+    }
+    if (typeof document !== 'undefined' && document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
   }, [])
+
+  function openFull() {
+    pointers.current.clear()
+    setFull(true)
+    // No Android e no computador, esconde também as barras do navegador (no iPhone fica só a tela cheia do site)
+    try {
+      document.documentElement
+        .requestFullscreen?.()
+        .then(() => {
+          // No Android, deita a tela sozinho para o mapa ocupar o celular inteiro
+          const orientation = window.screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+          return orientation?.lock?.('landscape')
+        })
+        .catch(() => {})
+    } catch {
+      // O navegador não permite: segue só com a tela cheia do site
+    }
+  }
+
+  useEffect(() => {
+    if (!full) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeFull()
+    }
+    // Se a pessoa sair da tela cheia pelo botão "voltar" do celular, fecha também a do site
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) setFull(false)
+    }
+    window.addEventListener('keydown', onKey)
+    document.addEventListener('fullscreenchange', onFullscreenChange)
+    return () => {
+      document.body.style.overflow = previous
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('fullscreenchange', onFullscreenChange)
+    }
+  }, [full, closeFull])
 
   const zoomButton = (factor: number) => setView((v) => zoomAt(v, factor, size.w / 2, size.h / 2, size.w, size.h))
 
@@ -480,16 +547,23 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
   const probePos = probe ? screen(probe.lat, probe.lon) : null
   const marinaPos = screen(WEATHER_PLACE.lat, WEATHER_PLACE.lon)
 
-  return (
-      <>
+  // O mapa (o mesmo no modo normal e na tela cheia)
+  const mapElement = (
         <div
           ref={boxRef}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
-          className="keep-dark relative w-full cursor-crosshair select-none overflow-hidden rounded-3xl border border-white/10 bg-[#0b1a2e] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
-          style={{ aspectRatio: `${MAP_W} / ${MAP_H}`, touchAction: view.s > 1 ? 'none' : 'pan-y' }}
+          className={`keep-dark relative cursor-crosshair select-none overflow-hidden border border-white/10 bg-[#0b1a2e] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] ${
+            full ? 'rounded-2xl' : 'w-full rounded-3xl'
+          }`}
+          style={{
+            aspectRatio: `${MAP_W} / ${MAP_H}`,
+            // Na tela cheia: o maior tamanho que cabe na tela, sem cortar nem esticar o mapa
+            width: full ? `min(100%, calc((100dvh - 24px) * ${MAP_W} / ${MAP_H}))` : undefined,
+            touchAction: full || view.s > 1 ? 'none' : 'pan-y',
+          }}
         >
           {/* Mapa de fundo, escurecido no tom da Royal Marine */}
           <div
@@ -558,6 +632,9 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
               { label: texts.zoomIn, icon: Plus, action: () => zoomButton(1.6), disabled: view.s >= MAX_SCALE },
               { label: texts.zoomOut, icon: Minus, action: () => zoomButton(1 / 1.6), disabled: view.s <= 1 },
               { label: texts.zoomReset, icon: Maximize2, action: () => setView({ s: 1, ox: 0, oy: 0 }), disabled: view.s <= 1 },
+              full
+                ? { label: texts.exitFullscreen, icon: Minimize2, action: closeFull, disabled: false }
+                : { label: texts.fullscreen, icon: Expand, action: openFull, disabled: false },
             ].map((b) => {
               const Icon = b.icon
               return (
@@ -592,6 +669,31 @@ export function WindMapView({ texts = WIND_TEXTS_PT, dir = directionLabel, local
             © OpenStreetMap
           </a>
         </div>
+  )
+
+  const mapBox = (isFull: boolean) =>
+    isFull && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={texts.fullscreen}
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-[#050d1c] p-3"
+            style={{ height: '100dvh' }}
+          >
+            {mapElement}
+            <p className="pointer-events-none absolute inset-x-0 bottom-6 hidden items-center justify-center gap-2 px-6 text-center text-sm text-white/75 portrait:flex">
+              <RotateCw size={16} aria-hidden="true" className="shrink-0 text-teal" />
+              {texts.rotateHint}
+            </p>
+          </div>,
+          document.body,
+        )
+      : mapElement
+
+  return (
+      <>
+        {mapBox(full)}
 
         {grid ? (
           <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
